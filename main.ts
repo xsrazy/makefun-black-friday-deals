@@ -12,13 +12,21 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildDossier } from './vendor/makefun-frontend.ts';
 
+// Copy a directory tree, creating the destination first. cpSync alone would
+// also create it, but an explicit mkdir keeps the intent readable and lets the
+// screenshots copy below skip cleanly when the folder is absent.
+function copyDir(src: string, dest: string): void {
+  if (!existsSync(src)) return;
+  mkdirSync(dest, { recursive: true });
+  cpSync(src, dest, { recursive: true });
+}
+
 const here = fileURLToPath(new URL('.', import.meta.url));
 const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
 mkdirSync(out, { recursive: true });
-cpSync(join(here, 'app'), join(out, 'app'), { recursive: true });
-mkdirSync(join(out, 'screenshots'), { recursive: true });
-if (existsSync(join(here, 'screenshots'))) cpSync(join(here, 'screenshots'), join(out, 'screenshots'), { recursive: true });
+copyDir(join(here, 'app'), join(out, 'app'));
+copyDir(join(here, 'screenshots'), join(out, 'screenshots'));
 
 // The scorer's caps: only text_max_bytes shapes the bytes; the others refuse an
 // entry the scorer would refuse (more than 4 screenshots or one over 256 KiB;
